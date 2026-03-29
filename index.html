@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>계약 서류 관리 대시보드</title>
+  
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+  
+  <style>
+    /* 🎨 기본 스타일 (PC용) */
+    body {
+      font-family: 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+      background-color: #f8f9fa;
+      color: #333333;
+      margin: 0;
+      padding: 20px;
+      /* 모바일 터치 스크롤 부드럽게 */
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .header-container {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      border-bottom: 2px solid #1a365d;
+      padding-bottom: 10px;
+    }
+    h2 {
+      margin: 0;
+      color: #1a365d;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+    .sync-status {
+      font-size: 13px;
+      color: #666;
+    }
+    
+    /* 🔍 검색창 스타일 */
+    .search-container {
+      margin-bottom: 15px;
+      text-align: right;
+    }
+    #searchInput {
+      padding: 10px 15px;
+      width: 300px;
+      border: 1px solid #ced4da;
+      border-radius: 4px;
+      font-size: 14px;
+      transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+    }
+    #searchInput:focus {
+      outline: none;
+      border-color: #1a365d;
+      box-shadow: 0 0 0 0.2rem rgba(26, 54, 93, 0.25);
+    }
+
+    /* 📊 테이블 스타일 */
+    .table-container {
+      background-color: #ffffff;
+      border: 1px solid #dee2e6;
+      border-radius: 4px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      text-align: center;
+    }
+    th, td {
+      border: 1px solid #e9ecef;
+      padding: 12px 15px;
+      vertical-align: middle;
+    }
+    th {
+      background-color: #2b3a4a;
+      color: #ffffff;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    tr:nth-child(even) {
+      background-color: #fcfcfc;
+    }
+    tr:hover {
+      background-color: #f1f3f5;
+    }
+    
+    /* ✨ 강조 및 뱃지 스타일 */
+    .date-highlight {
+      background-color: #fff8e6;
+      color: #d97706;
+      font-weight: 700;
+      font-family: 'Tahoma', sans-serif;
+    }
+    .status-badge {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 500;
+      background-color: #e6fcf5;
+      color: #0ca678;
+      border: 1px solid #20c997;
+    }
+    #loading {
+      text-align: center;
+      padding: 50px;
+      font-size: 16px;
+      color: #666;
+    }
+
+    /* 📱 모바일 최적화 (반응형 CSS) */
+    @media screen and (max-width: 768px) {
+      body {
+        padding: 15px 10px;
+      }
+      .header-container {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+      }
+      h2 {
+        font-size: 20px;
+      }
+      .search-container {
+        text-align: left;
+      }
+      #searchInput {
+        width: 100%;
+        box-sizing: border-box;
+      }
+      
+      .table-container {
+        background-color: transparent;
+        border: none;
+        box-shadow: none;
+        overflow-x: visible; 
+      }
+      table thead {
+        display: none;
+      }
+      table, tbody, tr, td {
+        display: block;
+        width: 100%;
+        box-sizing: border-box;
+      }
+      tr {
+        margin-bottom: 15px;
+        background-color: #ffffff !important;
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+      }
+      td {
+        text-align: right !important;
+        padding-left: 40%;
+        position: relative;
+        border: none;
+        border-bottom: 1px solid #f1f3f5;
+        min-height: 20px;
+      }
+      td:last-child {
+        border-bottom: none;
+      }
+      td::before {
+        content: attr(data-label);
+        position: absolute;
+        left: 15px;
+        width: 35%;
+        text-align: left;
+        font-weight: 700;
+        color: #2b3a4a;
+        white-space: nowrap;
+      }
+      .date-highlight {
+        background-color: transparent;
+        color: #d97706;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header-container">
+    <h2>📋 계약 서류 관리 대시보드</h2>
+    <span class="sync-status">데이터 동기화: 구글 시트 실시간 연동</span>
+  </div>
+
+  <div class="search-container">
+    <input type="text" id="searchInput" onkeyup="filterTable()" placeholder="🔍 문서명 또는 계약처 검색...">
+  </div>
+
+  <div class="table-container">
+    <div id="loading">구글 시트에서 데이터를 불러오는 중입니다... ⏳</div>
+    <table id="dataTable" style="display:none;">
+      <thead id="tableHead"></thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+
+  <script>
+    // 🚨 [매우 중요] 여기에 방금 구글 앱스스크립트에서 복사한 '웹앱 URL'을 따옴표 안에 붙여넣으세요!
+    const API_URL = "https://script.google.com/macros/s/AKfycbyFuUakiirSa1_vyU0ky-dwhNxThB808MoK_MzrOqnpV44jnZAQWsJubv3OCVb482Mv/exec";
+
+    // 페이지 로드 시 구글 API(웹앱)로 데이터를 요청합니다.
+    window.onload = function() {
+      fetch(API_URL)
+        .then(response => {
+          if (!response.ok) {
+            throw new Error('네트워크 응답이 올바르지 않습니다.');
+          }
+          return response.json();
+        })
+        .then(data => {
+          renderTable(data);
+        })
+        .catch(error => {
+          document.getElementById('loading').innerText = "데이터를 불러오는 데 실패했습니다. 앱스스크립트의 배포 권한이 '모든 사용자'로 되어 있는지 확인해 주세요.";
+          console.error("Fetch error:", error);
+        });
+    };
+
+    // 데이터를 받아 표를 그리는 함수
+    function renderTable(data) {
+      document.getElementById('loading').style.display = 'none';
+      var table = document.getElementById('dataTable');
+      table.style.display = 'table';
+      
+      var thead = document.getElementById('tableHead');
+      var tbody = document.getElementById('tableBody');
+      
+      if(data && data.length > 0) {
+        // 헤더 생성
+        var headers = data[0];
+        var headRow = "<tr>";
+        for(var i = 0; i < headers.length; i++) {
+          headRow += "<th>" + headers[i] + "</th>";
+        }
+        headRow += "</tr>";
+        thead.innerHTML = headRow;
+
+        // 본문 데이터 생성
+        var bodyRows = "";
+        for(var i = 1; i < data.length; i++) {
+          bodyRows += "<tr>";
+          for(var j = 0; j < data[i].length; j++) {
+            var cellValue = data[i][j];
+            var headerName = headers[j];
+            
+            var baseTdStart = "<td data-label='" + headerName + "'";
+            
+            // 인덱스 2(계약일), 3(만료일) 열 강조
+            if(j === 2 || j === 3) {
+              bodyRows += baseTdStart + " class='date-highlight'>" + cellValue + "</td>";
+            } 
+            // 인덱스 5(상태) 뱃지 적용
+            else if (j === 5 && cellValue !== "") {
+              bodyRows += baseTdStart + "><span class='status-badge'>" + cellValue + "</span></td>";
+            } 
+            // 나머지 텍스트 처리
+            else {
+              var alignStyle = (j === 0 || j === 1) ? " style='text-align:left;'" : "";
+              bodyRows += baseTdStart + alignStyle + ">" + cellValue + "</td>";
+            }
+          }
+          bodyRows += "</tr>";
+        }
+        tbody.innerHTML = bodyRows;
+      } else {
+        document.getElementById('loading').style.display = 'block';
+        document.getElementById('loading').innerText = "표시할 데이터가 없습니다.";
+      }
+    }
+
+    // 실시간 검색 필터링 함수
+    function filterTable() {
+      var input, filter, table, tr, td1, td2, i, txtValue1, txtValue2;
+      input = document.getElementById("searchInput");
+      filter = input.value.toUpperCase();
+      table = document.getElementById("dataTable");
+      tr = table.getElementsByTagName("tr");
+
+      for (i = 1; i < tr.length; i++) {
+        td1 = tr[i].getElementsByTagName("td")[0]; // 문서명
+        td2 = tr[i].getElementsByTagName("td")[1]; // 계약처
+        
+        if (td1 || td2) {
+          txtValue1 = td1.textContent || td1.innerText;
+          txtValue1 = txtValue1.replace('문서명', '').trim(); 
+          txtValue2 = td2.textContent || td2.innerText;
+          txtValue2 = txtValue2.replace('계약처', '').trim();
+
+          if (txtValue1.toUpperCase().indexOf(filter) > -1 || txtValue2.toUpperCase().indexOf(filter) > -1) {
+            tr[i].style.display = "";
+          } else {
+            tr[i].style.display = "none";
+          }
+        }
+      }
+    }
+  </script>
+</body>
+</html>
